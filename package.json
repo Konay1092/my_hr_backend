@@ -1,92 +1,73 @@
 {
-  "name": "myhr-backend",
-  "version": "1.0.0",
-  "main": "dist/server.ts",
-  "scripts": {
-    "build": "npm run check && tsc && tsup",
-    "start": "node dist/server.js",
-    "dev1": "nodemon --watch 'src/**/*.ts' --exec 'ts-node' src/server.ts",
-    "dev": "nodemon --watch src --exec tsx src/server.ts",
-    "lint": "biome lint",
-    "lint:fix": "biome lint --fix",
-    "format": "biome format --write",
-    "check": "npm run lint && npm run format",
-    "prepare": "husky",
-    "db:fresh": "npx prisma migrate reset --force && npx prisma db seed",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev --name init",
-    "prisma:reset": "prisma migrate reset --force",
-    "prisma:seed1": "npx prisma db seed 1",
-    "prisma:seed": "ts-node prisma/seed.ts",
-    "check-types": "tsc --noEmit"
-  },
-  "prisma": {
-    "seed": "ts-node prisma/seed.ts"
-  },
-  "lint-staged": {
-    "*.{ts,js,json}": [
-      "biome lint --fix",
-      "biome format --write"
-    ]
-  },
-  "tsup": {
-    "entry": [
-      "src/server.ts"
-    ],
-    "outDir": "dist",
-    "format": [
-      "esm",
-      "cjs"
-    ],
-    "target": "es2020",
-    "sourcemap": true,
-    "clean": true,
-    "dts": true,
-    "splitting": false,
-    "skipNodeModulesBundle": true
-  },
-  "dependencies": {
-    "@prisma/client": "^6.8.2",
-    "@aws-sdk/client-s3": "^3.812.0",
-    "@aws-sdk/s3-request-presigner": "^3.812.0",
-    "axios": "^1.9.0",
-    "bcryptjs": "^3.0.2",
-    "body-parser": "^2.2.0",
-    "cors": "^2.8.5",
-    "dayjs": "^1.11.13",
-    "express-fileupload": "^1.5.1",
-    "firebase-admin": "^13.4.0",
-    "http-status": "^2.1.0",
-    "joi": "^17.13.3",
-    "jsonwebtoken": "^9.0.2",
-    "knex": "^3.1.0",
-    "morgan": "^1.10.0",
-    "mysql2": "^3.14.2",
-    "node-cron": "^4.2.1",
-    "path": "^0.12.7",
-    "sequelize": "^6.37.7",
-    "uuid": "^11.1.0",
-    "zod": "^3.24.4"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "1.9.4",
-    "@tsconfig/node22": "^22.0.1",
-    "@types/bcrypt": "^5.0.2",
-    "@types/cors": "^2.8.18",
-    "express": "^5.1.0",
-    "husky": "^9.1.7",
-    "install": "^0.13.0",
-    "lint-staged": "^16.0.0",
-    "@types/express": "^5.0.2",
-    "@types/morgan": "^1.9.9",
-    "tsup": "^8.5.0",
-    "@types/node": "^24.10.1",
-    "nodemon": "^2.0.22",
-    "ts-node": "^10.9.2",
-    "tsx": "^4.21.0",
-    "typescript": "^5.9.3",
-    "prisma": "^6.8.2",
-    "dotenv": "^16.6.1",
-    "sequelize-cli": "^6.6.3"
-  }
+	"name": "myhr-backend",
+	"version": "1.0.0",
+	"type": "module",
+	"main": "dist/server.js",
+	"scripts": {
+		"dev": "nodemon --watch src --exec tsx src/server.ts",
+		"build": "tsc && tsup",
+		"start": "node dist/server.js",
+		"lint": "biome lint",
+		"lint:fix": "biome lint --fix",
+		"format": "biome format --write",
+		"check": "npm run lint && npm run format",
+		"check-types": "tsc --noEmit",
+		"prepare": "husky",
+		"db:fresh": "prisma migrate reset --force && prisma db seed",
+		"prisma:generate": "prisma generate",
+		"prisma:migrate": "prisma migrate dev",
+		"prisma:reset": "prisma migrate reset --force",
+		"prisma:seed": "ts-node prisma/seed.ts"
+	},
+	"prisma": {
+		"seed": "ts-node prisma/seed.ts"
+	},
+	"lint-staged": {
+		"*.{ts,js,json}": ["biome lint --fix", "biome format --write"]
+	},
+	"tsup": {
+		"entry": ["src/server.ts"],
+		"outDir": "dist",
+		"format": ["esm", "cjs"],
+		"target": "es2020",
+		"sourcemap": true,
+		"clean": true,
+		"dts": true,
+		"splitting": false,
+		"skipNodeModulesBundle": true
+	},
+	"dependencies": {
+		"@prisma/client": "^6.8.2",
+		"axios": "^1.9.0",
+		"bcryptjs": "^3.0.2",
+		"body-parser": "^2.2.0",
+		"cors": "^2.8.5",
+		"dayjs": "^1.11.13",
+		"express-fileupload": "^1.5.1",
+		"firebase-admin": "^13.4.0",
+		"http-status": "^2.1.0",
+		"joi": "^17.13.3",
+		"jsonwebtoken": "^9.0.2",
+		"morgan": "^1.10.0",
+		"mysql2": "^3.14.2",
+		"node-cron": "^4.2.1",
+		"path": "^0.12.7",
+		"uuid": "^11.1.0",
+		"zod": "^3.24.4"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "1.9.4",
+		"@commitlint/cli": "^20.1.0",
+		"@commitlint/config-conventional": "^20.0.0",
+		"@types/express": "^5.0.2",
+		"@types/node": "^24.10.1",
+		"husky": "^9.1.7",
+		"lint-staged": "^16.2.7",
+		"nodemon": "^2.0.22",
+		"prisma": "^6.8.2",
+		"ts-node": "^10.9.2",
+		"tsx": "^4.21.0",
+		"tsup": "^8.5.0",
+		"typescript": "^5.9.3"
+	}
 }

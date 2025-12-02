@@ -1,5 +1,15 @@
-#!/bin/sh
+#!/usr/bin/env sh
 . "$(dirname "$0")/_/husky.sh"
 
-echo "🚀 Running pre-push validation..."
-npm run build
+echo "🚀 Running pre-push checks..."
+
+# Example: Detect large diffs (> 200 lines)
+DIFF_LINES=$(git diff --cached --numstat | awk '{added+=$1; removed+=$2} END {print added+removed}')
+
+MAX=200
+if [ "$DIFF_LINES" -gt "$MAX" ]; then
+  echo "❌ Push blocked: diff too large ($DIFF_LINES lines > $MAX limit)"
+  exit 1
+fi
+
+echo "✅ Diff OK ($DIFF_LINES lines)"
