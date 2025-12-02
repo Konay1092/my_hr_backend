@@ -1,0 +1,404 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Action {
+  create
+  read
+  update
+  delete
+}
+
+/**
+ * ============================================================
+ * SYSTEM (GLOBAL RBAC)
+ * ============================================================
+ */
+
+model SystemUser {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  organizations     Organization[]     @relation("OrgCreator")
+  organizationUsers OrganizationUser[]
+
+  roles SystemUserRole[]
+}
+
+model SystemRole {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  permissions SystemRolePermission[]
+  users       SystemUserRole[]
+}
+
+model SystemUserRole {
+  userId Int @map("user_id")
+  roleId Int @map("role_id")
+
+  user SystemUser @relation(fields: [userId], references: [id])
+  role SystemRole @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("system_user_roles")
+}
+
+model Module {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  permissions          Permission[]
+  allowedOrganizations OrganizationAllowedModule[]
+}
+
+model Permission {
+  id          Int      @id @default(autoincrement())
+  moduleId    Int      @map("module_id")
+  action      Action
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  module Module @relation(fields: [moduleId], references: [id])
+
+  systemRolePermissions SystemRolePermission[]
+  organizationRolePerms OrganizationRolePermission[]
+
+  @@unique([moduleId, action])
+}
+
+model SystemRolePermission {
+  roleId       Int @map("role_id")
+  permissionId Int @map("permission_id")
+
+  role       SystemRole @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@map("system_role_permissions")
+}
+
+/**
+ * ============================================================
+ * ORGANIZATION DOMAIN
+ * ============================================================
+ */
+
+model Organization {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  plan        String?
+  createdById Int?     @map("created_by")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  createdBy      SystemUser?                 @relation("OrgCreator", fields: [createdById], references: [id])
+  allowedModules OrganizationAllowedModule[]
+  users          OrganizationUser[]
+  roles          OrganizationRole[]
+  departments    OrganizationDepartment[]
+  employeeTypes  OrganizationEmployeeType[]
+  employees      OrganizationEmployee[]
+  projects       Project[]
+  attendance     Attendance[]
+  transactions   Transaction[]
+  payslips       Payslip[]
+  wallets        Wallet[]
+}
+
+model OrganizationAllowedModule {
+  organizationId Int @map("organization_id")
+  moduleId       Int @map("module_id")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  module       Module       @relation(fields: [moduleId], references: [id])
+
+  @@id([organizationId, moduleId])
+  @@map("organization_allowed_modules")
+}
+
+/**
+ * ---------- ORG USERS ----------
+ */
+
+model OrganizationUser {
+  id             Int       @id @default(autoincrement())
+  organizationId Int       @map("organization_id")
+  systemUserId   Int?      @map("system_user_id")
+  username       String
+  email          String?
+  phone          String?
+  joinDate       DateTime? @map("join_date")
+  avatarUrl      String?   @map("avatar_url")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id])
+  systemUser   SystemUser?  @relation(fields: [systemUserId], references: [id])
+
+  roles            OrganizationUserRole[]
+  departments      OrganizationUserDepartment[]
+  employeeTypes    OrganizationUserEmployeeType[]
+  employees        OrganizationEmployee[]
+  attendance       Attendance[]
+  tasksComments    TaskComment[]
+  transactions     Transaction[]
+  payslips         Payslip[]
+  assignedProjects Project[]                      @relation("ProjectAssignedTo")
+  authoredProjects Project[]                      @relation("ProjectAuthor")
+  wallets          Wallet[]
+
+  @@unique([organizationId, email])
+}
+
+/**
+ * ---------- ORG ROLES ----------
+ */
+
+model OrganizationRole {
+  id             Int      @id @default(autoincrement())
+  organizationId Int      @map("organization_id")
+  name           String
+  description    String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization                 @relation(fields: [organizationId], references: [id])
+  permissions  OrganizationRolePermission[]
+  users        OrganizationUserRole[]
+
+  @@unique([organizationId, name])
+}
+
+model OrganizationRolePermission {
+  roleId       Int @map("role_id")
+  permissionId Int @map("permission_id")
+
+  role       OrganizationRole @relation(fields: [roleId], references: [id])
+  permission Permission       @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@map("organization_role_permissions")
+}
+
+model OrganizationUserRole {
+  userId Int @map("user_id")
+  roleId Int @map("role_id")
+
+  user OrganizationUser @relation(fields: [userId], references: [id])
+  role OrganizationRole @relation(fields: [roleId], references: [id])
+
+  @@id([userId, roleId])
+  @@map("organization_user_roles")
+}
+
+/**
+ * ---------- DEPARTMENTS ----------
+ */
+
+model OrganizationDepartment {
+  id             Int      @id @default(autoincrement())
+  organizationId Int      @map("organization_id")
+  name           String
+  description    String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization                 @relation(fields: [organizationId], references: [id])
+  users        OrganizationUserDepartment[]
+
+  @@unique([organizationId, name])
+}
+
+model OrganizationUserDepartment {
+  userId       Int @map("user_id")
+  departmentId Int @map("department_id")
+
+  user       OrganizationUser       @relation(fields: [userId], references: [id])
+  department OrganizationDepartment @relation(fields: [departmentId], references: [id])
+
+  @@id([userId, departmentId])
+  @@map("organization_user_departments")
+}
+
+/**
+ * ---------- EMPLOYEE TYPES ----------
+ */
+
+model OrganizationEmployeeType {
+  id             Int      @id @default(autoincrement())
+  organizationId Int      @map("organization_id")
+  name           String
+  description    String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization                   @relation(fields: [organizationId], references: [id])
+  users        OrganizationUserEmployeeType[]
+
+  @@unique([organizationId, name])
+}
+
+model OrganizationUserEmployeeType {
+  userId         Int @map("user_id")
+  employeeTypeId Int @map("employee_type_id")
+
+  user         OrganizationUser         @relation(fields: [userId], references: [id])
+  employeeType OrganizationEmployeeType @relation(fields: [employeeTypeId], references: [id])
+
+  @@id([userId, employeeTypeId])
+  @@map("organization_user_employee_types")
+}
+
+/**
+ * ---------- EMPLOYEE RECORD ----------
+ */
+
+model OrganizationEmployee {
+  id             Int       @id @default(autoincrement())
+  organizationId Int       @map("organization_id")
+  userId         Int       @map("user_id")
+  jobTitle       String?
+  hiredAt        DateTime?
+  salary         Float?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  user         OrganizationUser @relation(fields: [userId], references: [id])
+
+  @@unique([organizationId, userId])
+}
+
+/**
+ * ============================================================
+ * PROJECTS / TASKS / ATTENDANCE / PAYROLL / WALLET
+ * ============================================================
+ */
+
+model Project {
+  id             Int       @id @default(autoincrement())
+  organizationId Int       @map("organization_id")
+  title          String
+  description    String?
+  department     String?
+  assignedToId   Int?      @map("assigned_to")
+  authorId       Int?      @map("author_id")
+  teamIds        Json?     @map("team_ids")
+  status         String?   @default("ACTIVE")
+  progress       Int?      @default(0)
+  deadline       DateTime?
+  tags           Json?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id])
+  assignedTo   OrganizationUser? @relation("ProjectAssignedTo", fields: [assignedToId], references: [id])
+  author       OrganizationUser? @relation("ProjectAuthor", fields: [authorId], references: [id])
+
+  tasks Task[]
+
+  @@unique([organizationId, title])
+}
+
+model Task {
+  id          Int       @id @default(autoincrement())
+  projectId   Int       @map("project_id")
+  title       String
+  description String?
+  status      String?   @default("TODO")
+  priority    String?   @default("MEDIUM")
+  dueDate     DateTime? @map("due_date")
+  assigneeIds Json?     @map("assignee_ids")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  project  Project       @relation(fields: [projectId], references: [id])
+  comments TaskComment[]
+}
+
+model TaskComment {
+  id        Int      @id @default(autoincrement())
+  taskId    Int      @map("task_id")
+  userId    Int      @map("user_id")
+  text      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  task Task             @relation(fields: [taskId], references: [id])
+  user OrganizationUser @relation(fields: [userId], references: [id])
+}
+
+model Attendance {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @map("user_id")
+  organizationId Int      @map("organization_id")
+  date           DateTime
+  checkInTime    String?  @map("check_in_time")
+  checkOutTime   String?  @map("check_out_time")
+  status         String?  @default("PRESENT")
+  photoUrl       String?  @map("photo_url")
+  location       String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user         OrganizationUser @relation(fields: [userId], references: [id])
+  organization Organization     @relation(fields: [organizationId], references: [id])
+}
+
+model Transaction {
+  id             Int       @id @default(autoincrement())
+  userId         Int       @map("user_id")
+  organizationId Int       @map("organization_id")
+  type           String
+  amount         Float
+  title          String
+  date           DateTime?
+  tags           Json?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  user         OrganizationUser @relation(fields: [userId], references: [id])
+  organization Organization     @relation(fields: [organizationId], references: [id])
+}
+
+model Payslip {
+  id              Int       @id @default(autoincrement())
+  userId          Int       @map("user_id")
+  organizationId  Int       @map("organization_id")
+  month           String
+  year            Int
+  periodStart     DateTime? @map("period_start")
+  periodEnd       DateTime? @map("period_end")
+  generatedDate   DateTime? @map("generated_date")
+  basicSalary     Float?    @map("basic_salary")
+  totalEarnings   Float?    @map("total_earnings")
+  totalDeductions Float?    @map("total_deductions")
+  netSalary       Float?    @map("net_salary")
+  status          String?   @default("PAID")
+  items           Json?     @map("items_json")
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  user         OrganizationUser @relation(fields: [userId], references: [id])
+  organization Organization     @relation(fields: [organizationId], references: [id])
+
+  @@unique([userId, month, year])
+}
+
+model Wallet {
+  id             Int      @id @default(autoincrement())
+  organizationId Int      @map("organization_id")
+  userId         Int?     @map("user_id")
+  balance        Float    @default(0)
+  currency       String   @default("USD")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization      @relation(fields: [organizationId], references: [id])
+  user         OrganizationUser? @relation(fields: [userId], references: [id])
+  @@unique([organizationId, userId])
+
+}

@@ -1,0 +1,6 @@
+
+> org-attendance-backend@1.0.0 prisma:seed
+> npx prisma db seed
+
+Running seed command `ts-node prisma/seed.ts` ...
+🌱 Running Prisma TS seed...
